@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MONARCH // OPERATING SYSTEM v4.82 // CLASSIFIED DIRECT ENTRY</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;700&family=JetBrains+Mono:wght=300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #03060a;
+            --bg-surface: #070d14;
+            --bg-elevated: #0d1622;
+            --border-dim: rgba(167, 199, 255, 0.08);
+            --border-med: rgba(167, 199, 255, 0.2);
+            --border-bright: rgba(167, 199, 255, 0.45);
+            --monarch-blue: #7ba4e0;
+            --monarch-glow: #3b82f6;
+            --monarch-dim: #475a75;
+            --accent-warn: #eab308;
+            --accent-crit: #ef4444;
+            --accent-crit-glow: rgba(239, 68, 68, 0.4);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-dark: #475569;
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body, html { width: 100%; height: 100%; background-color: var(--bg-deep); color: var(--text-primary); font-family: var(--font-sans); overflow: hidden; font-size: 13px; }
+
+        /* GLOBAL BACKGROUND WATERMARK LAYER - MONARCH.PNG EVERYWHERE */
+        body::before, .viewport-panel::before, .archive-viewport-content::before, .email-full-display::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image: url("monarch.png");
+            background-size: 45vw;
+            background-repeat: no-repeat;
+            background-position: center;
+            opacity: 0.03;
+            pointer-events: none;
+        }
+
+        .viewport-panel, .archive-viewport-content, .email-full-display {
+            position: relative;
+        }
+
+        /* SCROLLBAR RESTRUCTURE */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: var(--bg-deep); }
+        ::-webkit-scrollbar-thumb { background: var(--border-med); border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--monarch-blue); }
+
+        /* LOGO SPECIFICATIONS - STRICTLY MONARCH.PNG ONLY */
+        .m-logo { display: inline-block; vertical-align: middle; background-size: contain; background-repeat: no-repeat; background-position: center; position: relative; background-image: url("monarch.png"); }
+        .m-logo-svg { background-image: url("monarch.png"); }
+
+        /* HARD HARDWARE BOOTSTAGE SCREEN */
+        .system-stage { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; background: var(--bg-deep); transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+        .system-stage.hidden { opacity: 0; pointer-events: none; transform: scale(1.02); }
+        
+        #boot-screen { padding: 40px; font-family: var(--font-mono); font-weight: 300; justify-content: space-between; }
+        .boot-header { display: flex; align-items: center; gap: 20px; }
+        .boot-header .m-logo { width: 45px; height: 45px; }
+        .boot-logs { flex: 1; margin: 40px 0; overflow-y: auto; color: var(--monarch-blue); line-height: 1.6; font-size: 11px; white-space: pre-wrap; }
+        .boot-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-dim); padding-top: 20px; color: var(--text-dark); }
+        .progress-track { width: 300px; height: 2px; background: var(--border-dim); position: relative; overflow: hidden; }
+        .progress-bar { height: 100%; width: 0%; background: var(--monarch-blue); box-shadow: 0 0 8px var(--monarch-glow); transition: width 0.1s linear; }
+
+        /* AUTHENTICATION MATRIX */
+        #auth-screen { justify-content: center; align-items: center; background: radial-gradient(circle at center, rgba(13, 22, 34, 0.6) 0%, var(--bg-deep) 100%); }
+        .auth-panel { width: 420px; padding: 40px; background: var(--bg-surface); border: 1px solid var(--border-med); border-radius: 4px; box-shadow: 0 25px 70px rgba(0,0,0,0.8); position: relative; z-index: 5; }
+        .auth-panel::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: linear-gradient(90deg, transparent, var(--monarch-blue), transparent); }
+        .auth-branding { text-align: center; margin-bottom: 30px; }
+        .auth-branding .m-logo { width: 60px; height: 60px; margin-bottom: 15px; }
+        .auth-title { font-size: 14px; font-weight: 600; letter-spacing: 0.25em; text-transform: uppercase; color: var(--text-primary); }
+        .auth-subtitle { font-size: 10px; font-family: var(--font-mono); color: var(--text-secondary); margin-top: 5px; }
+        
+        .biometric-scanner { height: 160px; border: 1px solid var(--border-dim); background: rgba(3,6,10,0.4); margin: 25px 0; position: relative; display: flex; flex-direction: column; justify-content: center; align-items:center; cursor: pointer; border-radius: 2px; overflow: hidden; }
+        .biometric-scanner:hover { border-color: var(--border-med); }
+        .scanner-line { position: absolute; width: 100%; height: 2px; background: linear-gradient(90deg, transparent, var(--monarch-blue), transparent); left: 0; top: 0; opacity: 0; pointer-events: none; }
+        .biometric-scanner.scanning .scanner-line { animation: scanTrack 2s infinite linear; opacity: 1; }
+        @keyframes scanTrack { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
+        
+        .fingerprint-icon { width: 50px; height: 50px; opacity: 0.4; fill: var(--monarch-blue); transition: opacity 0.3s, transform 0.3s; }
+        .biometric-scanner.scanning .fingerprint-icon { opacity: 0.8; transform: scale(1.05); }
+        .biometric-scanner.success .fingerprint-icon { opacity: 1; fill: var(--accent-warn); }
+        .scan-status { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); margin-top: 15px; letter-spacing: 1px; }
+        
+        .credential-input-group { display: flex; flex-direction: column; gap: 15px; }
+        .cred-field { position: relative; }
+        .cred-field input { width: 100%; background: var(--bg-deep); border: 1px solid var(--border-dim); padding: 12px 15px; font-family: var(--font-mono); font-size: 12px; color: var(--text-primary); border-radius: 2px; outline: none; transition: border-color 0.3s; }
+        .cred-field input:focus { border-color: var(--monarch-blue); }
+        .auth-submit-btn { width: 100%; height: 42px; background: transparent; border: 1px solid var(--monarch-blue); color: var(--monarch-blue); font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.3s; margin-top: 5px; }
+        .auth-submit-btn:hover { background: rgba(123, 164, 224, 0.1); border-color: var(--text-primary); color: var(--text-primary); }
+
+        /* WORKSPACE CORES */
+        #os-workspace { display: grid; grid-template-rows: 50px 1fr 24px; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s ease; position: relative; z-index: 1; }
+        #os-workspace.authenticated { opacity: 1; }
+        
+        header.os-header { background: var(--bg-surface); border-bottom: 1px solid var(--border-dim); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 100; position: relative; }
+        header.os-header::before { content: ''; position: absolute; top:0; left:0; width:100%; height:1px; background: var(--monarch-blue); opacity:0.3; }
+        .header-left, .header-right { display: flex; align-items: center; gap: 20px; }
+        .header-title-complex { display: flex; align-items: center; gap: 12px; }
+        .header-title-complex .m-logo { width: 24px; height: 24px; }
+        .system-identity { font-size: 12px; font-weight: 700; letter-spacing: 3px; color: var(--text-primary); }
+        .clearance-badge { font-family: var(--font-mono); font-size: 9px; padding: 2px 6px; background: rgba(234, 179, 8, 0.1); border: 1px solid var(--accent-warn); color: var(--accent-warn); border-radius: 2px; letter-spacing: 1px; }
+        
+        .nav-matrix { display: flex; height: 100%; }
+        .nav-node { height: 100%; padding: 0 15px; display: flex; align-items: center; gap: 8px; background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--text-secondary); font-family: var(--font-sans); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; transition: all 0.25s ease; }
+        .nav-node:hover { color: var(--text-primary); background: rgba(255,255,255,0.01); }
+        .nav-node.active { color: var(--monarch-blue); border-bottom-color: var(--monarch-blue); background: rgba(123,164,224,0.04); font-weight: 600; }
+        
+        .sys-clock-block { font-family: var(--font-mono); font-size: 11px; color: var(--monarch-blue); letter-spacing: 1px; display: flex; gap: 15px; }
+
+        .os-viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+        .viewport-panel { position: absolute; inset: 0; display: none; opacity: 0; pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease; transform: scale(0.99); }
+        .viewport-panel.active { display: grid; opacity: 1; pointer-events: auto; transform: scale(1); }
+
+        /* MODULE 01: GLOBAL OPERATIONS CENTER */
+        #global-center-panel { grid-template-columns: 1fr 360px; width: 100%; height: 100%; }
+        .map-container { position: relative; width: 100%; height: 100%; background: rgba(2, 4, 7, 0.4); overflow: hidden; }
+        #worldMapCanvas { width: 100%; height: 100%; display: block; }
+        
+        .map-overlay-card { position: absolute; background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(8px); border: 1px solid var(--border-dim); border-radius: 4px; padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 5; }
+        .map-header-control { top: 20px; left: 20px; width: 280px; }
+        .map-stats-panel { bottom: 20px; left: 20px; width: 340px; font-family: var(--font-mono); font-size: 11px; }
+        .map-legend-panel { bottom: 20px; right: 20px; width: 220px; }
+        
+        .overlay-title { font-size: 10px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 1.5px; color: var(--monarch-blue); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-dim); padding-bottom: 6px; }
+        .stat-line { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .stat-line label { color: var(--text-secondary); }
+        .stat-line span { color: var(--text-primary); font-weight: 500; }
+        
+        .tactical-sidebar { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border-left: 1px solid var(--border-dim); display: flex; flex-direction: column; overflow: hidden; z-index: 5; }
+        .sidebar-panel-header { padding: 20px; border-bottom: 1px solid var(--border-dim); display: flex; justify-content: space-between; align-items: center; }
+        .sidebar-panel-header h2 { font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; }
+        .live-feed-stream { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .intel-alert-node { background: rgba(13, 22, 34, 0.5); border: 1px solid var(--border-dim); border-left: 3px solid var(--monarch-blue); padding: 12px; border-radius: 2px; }
+        .intel-alert-node.critical { border-left-color: var(--accent-crit); background: rgba(239, 68, 68, 0.03); }
+        .intel-alert-node.warning { border-left-color: var(--accent-warn); background: rgba(234, 179, 8, 0.03); }
+        .node-meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .node-body { font-size: 12px; line-height: 1.4; color: var(--text-primary); }
+
+        /* MODULE 02: TITAN DATABASE UNREDACTED REGISTRY */
+        #titan-registry-panel { padding: 30px; grid-template-columns: 320px 1fr; gap: 30px; }
+        .registry-list-pane { display: flex; flex-direction: column; border-right: 1px solid var(--border-dim); padding-right: 25px; overflow-y: auto; z-index: 5; }
+        .search-container { margin-bottom: 20px; }
+        .search-container input { width: 100%; background: var(--bg-surface); border: 1px solid var(--border-dim); padding: 10px 15px; border-radius: 4px; color: var(--text-primary); outline: none; font-size: 12px; }
+        
+        .titan-selector-list { display: flex; flex-direction: column; gap: 8px; }
+        .titan-row-item { width: 100%; background: rgba(7, 13, 20, 0.7); backdrop-filter: blur(2px); border: 1px solid var(--border-dim); border-radius: 4px; padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left; }
+        .titan-row-item.active { background: rgba(123,164,224,0.08); border-color: var(--monarch-blue); }
+        .titan-item-id { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text-primary); }
+        .titan-item-status { font-family: var(--font-mono); font-size: 9px; padding: 2px 5px; border-radius: 2px; }
+        .status-contained { background: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+        .status-uncontained { background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+        .titan-profile-view { overflow-y: auto; display: flex; flex-direction: column; gap: 25px; z-index: 5; }
+        .profile-hero { aspect-ratio: 16/9; width: 100%; max-height: 260px; position: relative; border-radius: 4px; overflow: hidden; border: 1px solid var(--border-dim); background: #111; }
+        .profile-hero-image-frame { width: 100%; height: 100%; position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; background-position: center; }
+        
+        /* MONARCH BRANDED EMBEDDED LOGO PANELS */
+        .profile-monarch-logo-frame { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; position: absolute; inset: 0; background: linear-gradient(135deg, #050b14 0%, #0a1321 100%); border: 1px dashed var(--border-med); }
+        .profile-monarch-center-logo { width: 110px; height: 110px; opacity: 0.25; background-image: url("monarch.png"); background-size: contain; background-repeat: no-repeat; background-position: center; animation: logoGlowPulse 4s infinite ease-in-out; }
+        @keyframes logoGlowPulse { 0%, 100% { opacity: 0.2; transform: scale(0.98); } 50% { opacity: 0.4; transform: scale(1.02); filter: drop-shadow(0 0 15px rgba(123, 164, 224, 0.3)); } }
+
+        .profile-hero-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, rgba(7,13,20,0.95) 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; z-index: 2; }
+        .profile-hero-overlay h1 { font-size: 24px; font-weight: 700; letter-spacing: 3px; color: #fff; }
+        
+        .profile-grid-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        .metric-block { background: var(--bg-surface); border: 1px solid var(--border-dim); padding: 15px; border-radius: 4px; }
+        .metric-block label { font-family: var(--font-mono); font-size: 9px; text-transform: uppercase; color: var(--text-secondary); display: block; margin-bottom: 5px; }
+        .metric-block span { font-size: 14px; font-weight: 600; }
+
+        .profile-details-section { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        .detail-card { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border: 1px solid var(--border-dim); border-radius: 4px; }
+        .detail-card-header { padding: 12px 18px; border-bottom: 1px solid var(--border-dim); font-size: 11px; font-family: var(--font-mono); color: var(--monarch-blue); text-transform: uppercase; }
+        .detail-card-body { padding: 18px; line-height: 1.6; color: var(--text-secondary); }
+
+        /* INTEL INTERMEDIARY COMMUNICATIONS LAYER (TITAN EMAIL COMPONENT) */
+        .titan-intel-email-wrapper { background: rgba(7, 13, 20, 0.9); border: 1px solid var(--border-med); border-radius: 4px; margin-top: 10px; display: flex; flex-direction: column; }
+        .email-header-tray { padding: 12px 20px; border-bottom: 1px solid var(--border-dim); font-family: var(--font-mono); font-size: 11px; color: var(--monarch-blue); text-transform: uppercase; letter-spacing: 1.5px; background: rgba(13, 22, 34, 0.4); display: flex; justify-content: space-between; align-items: center; }
+        .secure-node-status { font-size: 9px; color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.3); padding: 2px 6px; border-radius: 2px; text-transform: uppercase; }
+        .titan-email-list { display: flex; flex-direction: column; max-height: 380px; overflow-y: auto; }
+        .titan-email-node { padding: 18px; border-bottom: 1px solid var(--border-dim); background: rgba(3, 6, 10, 0.2); transition: background 0.2s; }
+        .titan-email-node:last-child { border-bottom: none; }
+        .titan-email-node:hover { background: rgba(123, 164, 224, 0.03); }
+        .titan-email-meta { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); margin-bottom: 6px; }
+        .titan-email-sender { font-weight: 600; color: var(--monarch-blue); }
+        .titan-email-subject { font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+        .titan-email-body { font-family: var(--font-mono); font-size: 11px; color: #cbd5e1; line-height: 1.6; white-space: pre-wrap; padding-left: 8px; border-left: 2px solid var(--border-dim); }
+
+        /* MODULE 03: LIVE SURVEILLANCE FEEDS */
+        #surveillance-panel { padding: 25px; grid-template-columns: 1fr 320px; gap: 25px; }
+        .feeds-matrix-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px; z-index: 5; }
+        .camera-node-box { aspect-ratio: 16/9; background: #010204; border: 1px solid var(--border-dim); border-radius: 4px; position: relative; overflow: hidden; }
+        .camera-node-box canvas { width: 100%; height: 100%; position: absolute; inset: 0; opacity: 0.75; }
+        .camera-hud-overlay { position: absolute; inset: 0; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; z-index: 5; font-family: var(--font-mono); font-size: 10px; }
+        .cam-hud-top, .cam-hud-bottom { display: flex; justify-content: space-between; width: 100%; text-shadow: 0 1px 3px #000; }
+        .rec-indicator { display: flex; align-items: center; gap: 6px; color: var(--accent-crit); }
+        .rec-dot { width: 8px; height: 8px; background: var(--accent-crit); border-radius: 50%; animation: pulseRed 1s infinite alternate; }
+        @keyframes pulseRed { from { opacity: 0.3; } to { opacity: 1; } }
+        
+        .surveillance-controls { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border: 1px solid var(--border-dim); border-radius: 4px; padding: 20px; display: flex; flex-direction: column; gap: 20px; z-index: 5; }
+        .feed-selection-table { display: flex; flex-direction: column; gap: 6px; }
+        .feed-row-select { background: transparent; border: 1px solid var(--border-dim); padding: 12px; text-align: left; color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; cursor: pointer; border-radius: 2px; width: 100%; }
+        .feed-row-select.active { border-color: var(--monarch-blue); color: var(--monarch-blue); background: rgba(123,164,224,0.04); }
+
+        /* MODULE 04: RESEARCH & SCIENCE DIVISION */
+        #science-division-panel { padding: 30px; overflow-y: auto; }
+        .science-grid-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 30px; z-index: 5; position: relative; }
+        .analysis-mainframe-card { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border: 1px solid var(--border-dim); border-radius: 4px; padding: 25px; margin-bottom: 25px; }
+        .analysis-card-title { font-size: 13px; font-weight: 600; margin-bottom: 20px; border-left: 3px solid var(--monarch-blue); padding-left: 12px; display: flex; justify-content: space-between; }
+        .dna-sequencer-box { height: 180px; border: 1px solid var(--border-dim); background: #030508; position: relative; margin-bottom: 20px; }
+        #dnaCanvas { width: 100%; height: 100%; display: block; }
+        .seismic-telemetry-box { height: 140px; border: 1px solid var(--border-dim); background: #030508; position: relative; }
+        #seismicCanvas { width: 100%; height: 100%; display: block; }
+        
+        .cctv-lab-stream-container { margin-top: 25px; border-top: 1px dashed var(--border-med); padding-top: 20px; }
+        .cctv-bw-blur-frame { aspect-ratio: 16/9; width: 100%; max-height: 240px; background: #111; position: relative; border: 1px solid var(--border-bright); filter: grayscale(1) blur(0.5px) contrast(1.5); overflow: hidden; }
+        .cctv-bw-blur-frame canvas { width: 100%; height: 100%; display: block; }
+        .cctv-overlay-text { position: absolute; top: 15px; left: 15px; font-family: var(--font-mono); color: #fff; font-size: 11px; z-index: 5; text-shadow: 1px 1px 2px #000; }
+
+        .analytics-integration-ledger { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; font-family: var(--font-mono); font-size: 11px; }
+        .analytics-vendor-card { background: rgba(13,22,34,0.6); border: 1px solid var(--border-dim); padding: 12px; border-radius: 4px; }
+        .vendor-status-active { color: #4ade80; display: inline-block; width: 8px; height: 8px; background: #4ade80; border-radius: 50%; margin-right: 5px; }
+
+        .science-metrics-sidebar { display: flex; flex-direction: column; gap: 25px; }
+        .radiological-gauge-box { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border: 1px solid var(--border-dim); border-radius: 4px; padding: 20px; }
+        .gauge-reading { font-family: var(--font-mono); font-size: 32px; font-weight: 300; color: var(--accent-warn); margin: 15px 0 5px 0; }
+
+        /* MODULE 05: PERSONNEL MANAGEMENT */
+        #personnel-panel { padding: 30px; grid-template-columns: 320px 1fr; gap: 30px; }
+        .personnel-list-wrapper { display: flex; flex-direction: column; gap: 15px; overflow-y: auto; border-right: 1px solid var(--border-dim); padding-right: 20px; z-index: 5; }
+        .personnel-roster-grid { display: flex; flex-direction: column; gap: 10px; }
+        .personnel-badge-card { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border: 1px solid var(--border-dim); border-radius: 4px; padding: 15px; display: flex; gap: 15px; align-items: center; cursor: pointer; width: 100%; text-align: left; }
+        .personnel-badge-card.active { border-color: var(--monarch-blue); background: rgba(123,164,224,0.05); }
+        .badge-avatar-frame { width: 50px; height: 60px; border: 1px solid var(--border-dim); overflow: hidden; background: #0c1622; position: relative; }
+        .badge-avatar-frame canvas { width: 100%; height: 100%; }
+        .badge-intel-payload { flex: 1; display: flex; flex-direction: column; }
+        .badge-name { font-size: 12px; font-weight: 600; }
+        .badge-role { font-size: 9px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .biodata-mainframe-view { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border: 1px solid var(--border-dim); border-radius: 6px; display: flex; flex-direction: column; overflow: hidden; z-index: 5; }
+        .biodata-header-tabs { display: flex; border-bottom: 1px solid var(--border-dim); background: rgba(0,0,0,0.2); }
+        .biodata-tab-btn { padding: 12px 20px; border: none; background: transparent; color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; cursor: pointer; text-transform: uppercase; }
+        .biodata-tab-btn.active { background: var(--bg-surface); color: var(--monarch-blue); font-weight: 600; border-bottom: 2px solid var(--monarch-blue); }
+        .biodata-body-content { padding: 25px; overflow-y: auto; height: 460px; }
+        
+        .features-grid-system { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .feature-field-row { border-bottom: 1px solid var(--border-dim); padding-bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+        .feature-field-row label { font-family: var(--font-mono); font-size: 9px; color: var(--text-secondary); text-transform: uppercase; }
+        .feature-field-row span { font-size: 12px; color: var(--text-primary); font-weight: 500; }
+
+        /* MODULE 06: SECRET ARCHIVES EXPLORER (REPLACED CRISIS UNIT) */
+        #archive-explorer-panel { padding: 30px; }
+        .archive-browser-frame { border: 1px solid var(--border-dim); background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border-radius: 4px; display: grid; grid-template-columns: 280px 1fr; height: 520px; z-index: 5; position: relative; }
+        .archive-tree-sidebar { border-right: 1px solid var(--border-dim); padding: 20px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+        .archive-folder-node { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); cursor: pointer; padding: 10px 14px; border-radius: 2px; font-family: var(--font-mono); font-size: 11px; border: 1px solid transparent; transition: all 0.2s; text-align: left; background: transparent; width: 100%; }
+        .archive-folder-node:hover { background: rgba(167, 199, 255, 0.03); color: var(--text-primary); }
+        .archive-folder-node.active { color: var(--monarch-blue); background: rgba(123,164,224,0.08); border-color: rgba(123,164,224,0.3); font-weight: 600; }
+        
+        .archive-viewport-content { padding: 30px; overflow-y: auto; position: relative; background: rgba(4, 8, 14, 0.4); height: 100%; display: flex; flex-direction: column; }
+        .archive-welcome-message { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; color: var(--text-dark); font-family: var(--font-mono); }
+        .archive-welcome-message .m-logo { width: 80px; height: 80px; opacity: 0.15; margin-bottom: 20px; }
+        
+        /* MONARCH DATA READER FRAMEWORK */
+        .archive-reader-panel { display: none; flex-direction: column; height: 100%; position: relative; z-index: 2; animation: fadeInReader 0.4s ease; }
+        @keyframes fadeInReader { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .archive-reader-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-med); padding-bottom: 15px; margin-bottom: 20px; }
+        .archive-reader-title-block h2 { font-size: 16px; font-weight: 600; letter-spacing: 1px; color: var(--text-primary); }
+        .archive-reader-title-block span { font-family: var(--font-mono); font-size: 10px; color: var(--monarch-blue); }
+        .archive-stamp-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 320px; height: 320px; background-image: url("monarch.png"); background-size: contain; background-repeat: no-repeat; background-position: center; pointer-events: none; opacity: 0.03; z-index: 0; }
+        .archive-long-prose { font-size: 12px; line-height: 1.85; color: #cbd5e1; text-align: justify; white-space: pre-wrap; font-family: var(--font-mono); position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding-bottom: 40px; }
+        .archive-long-prose::first-line { font-weight: 500; color: var(--monarch-blue); }
+
+        /* EMAIL CORES */
+        .email-client-layout { display: grid; grid-template-columns: 340px 1fr; gap: 20px; height: 100%; z-index: 5; position: relative; }
+        .email-inbox-pane { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border: 1px solid var(--border-dim); border-radius: 4px; display: flex; flex-direction: column; overflow: hidden; }
+        .email-pane-header { padding: 15px; border-bottom: 1px solid var(--border-dim); font-family: var(--font-mono); font-size: 11px; color: var(--monarch-blue); text-transform: uppercase; letter-spacing: 1px; }
+        .email-list-container { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+        .email-item-row { padding: 15px; border-bottom: 1px solid var(--border-dim); cursor: pointer; transition: background 0.2s; text-align: left; background: transparent; border-left: 2px solid transparent; width: 100%; color: inherit; }
+        .email-item-row:hover { background: rgba(255,255,255,0.01); }
+        .email-item-row.active { background: rgba(123,164,224,0.04); border-left-color: var(--monarch-blue); }
+        .email-meta-top { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); margin-bottom: 5px; }
+        .email-subject-line { font-weight: 600; color: var(--text-primary); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .email-body-preview { font-size: 11px; color: var(--text-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .email-workspace-pane { display: grid; grid-template-rows: 1fr 220px; gap: 20px; }
+        .email-viewer-card { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border: 1px solid var(--border-dim); border-radius: 4px; display: flex; flex-direction: column; overflow: hidden; }
+        .email-full-display { padding: 25px; flex: 1; overflow-y: auto; line-height: 1.6; color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; }
+        .email-full-display h2 { font-family: var(--font-sans); color: var(--text-primary); font-size: 15px; margin-bottom: 15px; border-bottom: 1px dashed var(--border-dim); padding-bottom: 10px; }
+        
+        .email-composer-card { background: rgba(7, 13, 20, 0.85); backdrop-filter: blur(4px); border: 1px solid var(--border-dim); border-radius: 4px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .composer-input-row { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 10px; }
+        .composer-input-row label { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); text-transform: uppercase; }
+        .composer-input-row input { background: var(--bg-deep); border: 1px solid var(--border-dim); padding: 8px 12px; color: var(--text-primary); border-radius: 2px; outline: none; font-family: var(--font-mono); font-size: 11px; }
+        .composer-input-row input:focus { border-color: var(--border-med); }
+        .composer-textarea { flex: 1; background: var(--bg-deep); border: 1px solid var(--border-dim); padding: 12px; color: var(--text-primary); border-radius: 2px; outline: none; resize: none; font-family: var(--font-sans); font-size: 12px; min-height: 70px; }
+        .composer-textarea:focus { border-color: var(--border-med); }
+        .composer-actions { display: flex; justify-content: flex-end; }
+        .email-transmit-btn { background: transparent; border: 1px solid var(--monarch-blue); color: var(--monarch-blue); padding: 8px 20px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; border-radius: 2px; transition: all 0.2s; }
+        .email-transmit-btn:hover { background: rgba(123,164,224,0.1); color: #fff; border-color: #fff; }
+
+        /* LIVE SYSTEM ALERT NOTIFICATION HUB */
+        #monarch-alert-toaster {
+            position: fixed;
+            bottom: 35px;
+            right: 20px;
+            width: 320px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+        .monarch-toast {
+            background: var(--bg-surface);
+            border: 1px solid var(--monarch-blue);
+            border-left: 4px solid var(--monarch-blue);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            padding: 15px;
+            border-radius: 4px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: auto;
+        }
+        .monarch-toast.visible { transform: translateX(0); }
+        .toast-icon-wrapper { width: 22px; height: 22px; flex-shrink: 0; }
+        .toast-content { flex: 1; font-family: var(--font-mono); font-size: 11px; }
+        .toast-head { font-weight: 600; color: var(--text-primary); margin-bottom: 3px; display: flex; justify-content: space-between; }
+        .toast-desc { color: var(--text-secondary); line-height: 1.4; }
+
+        /* FOOTER BRANDING STATUS */
+        footer.os-footer { height: 24px; background: var(--bg-surface); border-top: 1px solid var(--border-dim); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-family: var(--font-mono); font-size: 9px; color: var(--text-dark); position: relative; z-index: 100; }
+        .footer-terminal-activity { color: var(--monarch-blue); }
+    </style>
+</head>
+<body>
+
+    <!-- STAGE 1: BOOT ANIM MATRIX -->
+    <div id="boot-screen" class="system-stage">
+        <div class="boot-header">
+            <div class="m-logo"></div>
+            <div>
+                <div style="font-size:14px; font-weight:600; letter-spacing:2px;">MONARCH COMPUTER SYSTEMS</div>
+                <div style="font-size:9px; color:var(--text-dark); font-family:var(--font-mono);">BOOT INITIALIZATION CODENAME: TITAN_NET</div>
+            </div>
+        </div>
+        <div class="boot-logs" id="bootLogsContainer">LNK_SYS_STAGE_01 // SECURE ACQUISITION INBOUND...</div>
+        <div class="boot-footer">
+            <div class="progress-track"><div class="progress-bar" id="bootProgressBar"></div></div>
+            <div style="font-size:10px;">STAGE STATUS: READY</div>
+        </div>
+    </div>
+
+    <!-- STAGE 2: AUTH BIOMETRICS ENTRY -->
+    <div id="auth-screen" class="system-stage hidden">
+        <div class="auth-panel">
+            <div class="auth-branding">
+                <div class="m-logo"></div>
+                <div class="auth-title">Monarch Core</div>
+                <div class="auth-subtitle">OPERATING SYSTEM V4.82 // RESTRICTED AREA</div>
+            </div>
+            <div class="biometric-scanner" id="biometricScannerNode">
+                <div class="scanner-line"></div>
+                <svg class="fingerprint-icon" viewBox="0 0 24 24">
+                    <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z"/>
+                </svg>
+                <div class="scan-status" id="scanStatusOutput">INITIALIZE IDENTITY SCAN</div>
+            </div>
+            <div class="credential-input-group">
+                <div class="cred-field"><input type="text" placeholder="DIRECT ENTRY ID" id="authUIDField" value="M-DIR-8942"></div>
+                <div class="cred-field"><input type="password" placeholder="PASSPHRASE KEY" id="authPassField" value="••••••••••••"></div>
+                <button class="auth-submit-btn" id="bypassAuthSubmitBtn">BYPASS SCANNER</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN OS CORE DESKTOP GRID FRAMEWORK -->
+    <div id="os-workspace">
+        <header class="os-header">
+            <div class="header-left">
+                <div class="header-title-complex">
+                    <div class="m-logo"></div>
+                    <span class="system-identity">MONARCH // SECURE_NET</span>
+                </div>
+                <div class="clearance-badge">LEVEL 5 ACCESS GRANTED</div>
+            </div>
+            <nav class="nav-matrix">
+                <button class="nav-node active" data-target="global-center-panel">Tactical Operations</button>
+                <button class="nav-node" data-target="titan-registry-panel">Titan Registry</button>
+                <button class="nav-node" data-target="surveillance-panel">Live Feeds</button>
+                <button class="nav-node" data-target="science-division-panel">Research & Labs</button>
+                <button class="nav-node" data-target="personnel-panel">Personnel</button>
+                <button class="nav-node" data-target="archive-explorer-panel">Classified Archives</button>
+            </nav>
+            <div class="header-right">
+                <div class="sys-clock-block">
+                    <span id="headerZuluClock">ZULU: 00:00:00</span>
+                    <span id="headerLocalClock" style="color:var(--text-secondary)">LOC: 00:00</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="os-viewport">
+            
+            <!-- MODULE 1: GLOBAL OPERATIONS (MAP) -->
+            <div id="global-center-panel" class="viewport-panel active">
+                <div class="map-container">
+                    <canvas id="worldMapCanvas"></canvas>
+                    <div class="map-overlay-card map-header-control">
+                        <div class="overlay-title">GLOBAL POSITION INTEGRATION</div>
+                        <div style="font-size:11px; color:var(--text-secondary);">Tracking active outposts, containments, and seismic disturbances globally. Status: <span style="color:#4ade80;">ONLINE</span></div>
+                    </div>
+                    <div class="map-stats-panel map-overlay-card">
+                        <div class="overlay-title">ORBITAL METRICS COMPILATION</div>
+                        <div class="stat-line"><label>Satellites Mounted:</label><span>MON-SAT 1 through 9 active</span></div>
+                        <div class="stat-line"><label>Telemetry Sync:</label><span style="color:#4ade80;">100% SECURE</span></div>
+                        <div class="stat-line"><label>Pending Scan Bursts:</label><span>0 NO_GAP</span></div>
+                    </div>
+                    <div class="map-legend-panel map-overlay-card">
+                        <div class="overlay-title">INDICATOR SCHEMATICS</div>
+                        <div class="stat-line" style="align-items:center;"><label><span style="display:inline-block; width:8px; height:8px; background:var(--accent-crit); border-radius:50%; margin-right:8px;"></span>Uncontained Titan</label></div>
+                        <div class="stat-line" style="align-items:center;"><label><span style="display:inline-block; width:8px; height:8px; background:var(--accent-warn); border-radius:50%; margin-right:8px;"></span>Outpost Location</label></div>
+                    </div>
+                </div>
+                <div class="tactical-sidebar">
+                    <div class="sidebar-panel-header">
+                        <h2>LIVE INTEL FEED</h2>
+                        <span style="font-family:var(--font-mono); font-size:10px; color:var(--monarch-blue);">SYNCED</span>
+                    </div>
+                    <div class="live-feed-stream" id="tacticalIntelFeedBox">
+                        <div class="intel-alert-node warning">
+                            <div class="node-meta"><span>OUTPOST 54 // BERMUDA</span><span>11:42 Z</span></div>
+                            <div class="node-body">Seismic anomalies detected in deep trench sectors. Frequency spikes match signature category 04.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 2: TITAN REGISTRY (MODIFIED WITH REMOVED RADAR & ADDED EMAIL CHAIN) -->
+            <div id="titan-registry-panel" class="viewport-panel">
+                <div class="registry-list-pane">
+                    <div class="search-container">
+                        <input type="text" placeholder="FILTER BY TITAN NAME OR ID..." id="titanRegistrySearchInput">
+                    </div>
+                    <div class="titan-selector-list" id="titanRowInsertionTarget">
+                        <!-- Filled by script -->
+                    </div>
+                </div>
+                <div class="titan-profile-view">
+                    <div class="profile-hero">
+                        <!-- RADAR COMPLETELY REMOVED; REPLACED BY DETAILED MONARCH BRANDED PANEL -->
+                        <div class="profile-monarch-logo-frame">
+                            <div class="profile-monarch-center-logo"></div>
+                        </div>
+                        <div class="profile-hero-overlay">
+                            <h1 id="titanProfileHeroName">TITAN-01 // GODZILLA</h1>
+                        </div>
+                    </div>
+                    <div class="profile-grid-metrics">
+                        <div class="metric-block"><label>Monarch Codename</label><span id="titanMetricName">GODZILLA</span></div>
+                        <div class="metric-block"><label>Containment Outpost</label><span id="titanMetricOutpost">OUTPOST 54</span></div>
+                        <div class="metric-block"><label>Primary Status</label><span id="titanMetricStatus" class="status-contained">CONTAINED</span></div>
+                        <div class="metric-block"><label>Hazard Classification</label><span id="titanMetricClass" style="color:var(--accent-crit);">CLASS OMEGA</span></div>
+                    </div>
+                    <div class="profile-details-section">
+                        <div class="detail-card">
+                            <div class="detail-card-header">BIOLOGICAL MATRIX DATA</div>
+                            <div class="detail-card-body" id="titanBiologicalDetailsBox">Loading...</div>
+                        </div>
+                        <div class="detail-card">
+                            <div class="detail-card-header">HISTORICAL OVERVIEW & LORE</div>
+                            <div class="detail-card-body" id="titanLoreOverviewBox">Loading...</div>
+                        </div>
+                    </div>
+                    
+                    <!-- RECENT COMPILATION INTERNAL INTERMEDIARY COMMUNICATIONS -->
+                    <div class="titan-intel-email-wrapper">
+                        <div class="email-header-tray">
+                            <span>INTERNAL OPERATIONS INTEL COMMUNICATIONS CHANNELS [RESTRICTED]</span>
+                            <div class="secure-node-status">SECURE NODE MN-082</div>
+                        </div>
+                        <div class="titan-email-list" id="titanProfileEmailChainTarget">
+                            <!-- Populated with authentic, specific communications for selected Titans -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 3: LIVE SURVEILLANCE FEEDS -->
+            <div id="surveillance-panel" class="viewport-panel">
+                <div class="feeds-matrix-grid">
+                    <div class="camera-node-box">
+                        <canvas id="camCanvas1"></canvas>
+                        <div class="camera-hud-overlay">
+                            <div class="cam-hud-top"><span>CAM-01 // PERIMETER NORTH</span><div class="rec-indicator"><span class="rec-dot"></span><span>LIVE REC</span></div></div>
+                            <div class="cam-hud-bottom"><span class="camTimestampDynamic">2026-05-26</span><span>THERMAL SYNC: OK</span></div>
+                        </div>
+                    </div>
+                    <div class="camera-node-box">
+                        <canvas id="camCanvas2"></canvas>
+                        <div class="camera-hud-overlay">
+                            <div class="cam-hud-top"><span>CAM-02 // CORE PRESSURE CHAMBER</span><div class="rec-indicator"><span class="rec-dot"></span><span>LIVE REC</span></div></div>
+                            <div class="cam-hud-bottom"><span class="camTimestampDynamic">2026-05-26</span><span>FPS: 24.0 // DEEP_FILTER</span></div>
+                        </div>
+                    </div>
+                    <div class="camera-node-box">
+                        <canvas id="camCanvas3"></canvas>
+                        <div class="camera-hud-overlay">
+                            <div class="cam-hud-top"><span>CAM-03 // OUTPOST EXTERIOR WALL</span><div class="rec-indicator"><span class="rec-dot"></span><span>LIVE REC</span></div></div>
+                            <div class="cam-hud-bottom"><span class="camTimestampDynamic">2026-05-26</span><span>IR VISUAL SPECTRUM</span></div>
+                        </div>
+                    </div>
+                    <div class="camera-node-box">
+                        <canvas id="camCanvas4"></canvas>
+                        <div class="camera-hud-overlay">
+                            <div class="cam-hud-top"><span>CAM-04 // ELEVATION CRADLE ARRAY</span><div class="rec-indicator"><span class="rec-dot"></span><span>LIVE REC</span></div></div>
+                            <div class="cam-hud-bottom"><span class="camTimestampDynamic">2026-05-26</span><span>H-STABLE MODE</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="surveillance-controls">
+                    <div class="overlay-title">CAMERA MATRIX MONITOR CONTROLS</div>
+                    <p style="font-size:12px; color:var(--text-secondary); line-height:1.5;">Select active Outpost Hub arrays to bind primary canvas monitors to respective regional operational feeds.</p>
+                    <div class="feed-selection-table">
+                        <button class="feed-row-select active">OUTPOST 54 // CASTLE BRAVO FEEDS</button>
+                        <button class="feed-row-select">OUTPOST 33 // SKULL ISLAND STATION</button>
+                        <button class="feed-row-select">OUTPOST 61 // YUNNAN PROVINCE ARRAYS</button>
+                        <button class="feed-row-select">OUTPOST 56 // ISLA DE MONA SECTOR</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 4: RESEARCH & SCIENCE -->
+            <div id="science-division-panel" class="viewport-panel">
+                <div class="science-grid-layout">
+                    <div>
+                        <div class="analysis-mainframe-card">
+                            <div class="analysis-card-title">
+                                <span>TITAN DATA SEQUENCING & ANCIENT STRAIN EXTRACTION</span>
+                                <span style="font-family:var(--font-mono); color:var(--monarch-blue); font-size:11px;">STABLE RE-GEN: 89.2%</span>
+                            </div>
+                            <div class="dna-sequencer-box"><canvas id="dnaCanvas"></canvas></div>
+                            <p style="color:var(--text-secondary); line-height:1.5;">Simulating sequencing match configurations against primordial geological remains. Genetic traits reveal extreme resilience to radiological deterioration and highly efficient energy conversion pathways inside subterranean extreme pressure conditions.</p>
+                        </div>
+                        <div class="analysis-mainframe-card">
+                            <div class="analysis-card-title">
+                                <span>HOLLOW EARTH GRAVITATIONAL EXTRAPOLATION MONITOR</span>
+                                <span style="font-family:var(--font-mono); color:var(--accent-warn); font-size:11px;">ANOMALY TRACKING ON</span>
+                            </div>
+                            <div class="seismic-telemetry-box"><canvas id="seismicCanvas"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="science-metrics-sidebar">
+                        <div class="radiological-gauge-box">
+                            <div class="overlay-title">BIO-RADIATION EMISSION DYNAMICS</div>
+                            <div class="gauge-reading" id="dynamicGauger">242.8 <span style="font-size:14px; color:var(--text-secondary)">mSv/h</span></div>
+                            <div style="font-size:11px; color:var(--text-dark); font-family:var(--font-mono);">ATMOSPHERIC ABSORPTION RATE CONSTANT</div>
+                        </div>
+                        <div class="radiological-gauge-box">
+                            <div class="overlay-title">LAB FEED V-CCTV FEED</div>
+                            <div class="cctv-bw-blur-frame">
+                                <div class="cctv-overlay-text">LAB_STATION_B // ISOLATION CRYPT</div>
+                                <canvas id="labCctvCanvas"></canvas>
+                            </div>
+                        </div>
+                        <div class="radiological-gauge-box">
+                            <div class="overlay-title">ACTIVE SCIENTIFIC VENDORS</div>
+                            <div class="analytics-integration-ledger">
+                                <div class="analytics-vendor-card"><span class="vendor-status-active"></span>Apex Cyber</div>
+                                <div class="analytics-vendor-card"><span class="vendor-status-active"></span>G-Team Res</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 5: PERSONNEL MANAGEMENT -->
+            <div id="personnel-panel" class="viewport-panel">
+                <div class="personnel-list-wrapper">
+                    <div class="search-container"><input type="text" placeholder="SEARCH STAFF INDEX..." id="staffRosterSearcher"></div>
+                    <div class="personnel-roster-grid" id="staffRosterInsertionPoint">
+                        <!-- Populated dynamic -->
+                    </div>
+                </div>
+                <div class="biodata-mainframe-view">
+                    <div class="biodata-header-tabs">
+                        <button class="biodata-tab-btn active">PRIMARY DIRECTORY DOSSIER</button>
+                        <button class="biodata-tab-btn">OUTPOST FIELD STATIONS ASSIGNED</button>
+                    </div>
+                    <div class="biodata-body-content">
+                        <div style="display:flex; gap:30px; margin-bottom:30px;">
+                            <div style="width:100px; height:120px; border:1px solid var(--border-med); background:#112; position:relative; overflow:hidden;" id="personnelFaceFrame">
+                                <canvas id="personnelFaceCanvas" style="width:100%; height:100%;"></canvas>
+                            </div>
+                            <div style="flex:1;">
+                                <h2 style="font-size:20px; letter-spacing:1px; margin-bottom:5px;" id="staffProfileName">DR. ILENE ANDREWS</h2>
+                                <div style="font-family:var(--font-mono); color:var(--monarch-blue); font-size:11px; margin-bottom:15px;" id="staffProfileId">MON-ID-7734</div>
+                                <p style="color:var(--text-secondary); line-height:1.6;" id="staffProfileBiographicProse">Senior anthropological specialist focusing entirely on evolutionary pathways linked directly to Skull Island fauna and native structures. Head coordinator for ongoing Kong communication efforts.</p>
+                            </div>
+                        </div>
+                        <div class="features-grid-system">
+                            <div class="feature-field-row"><label>Security Level Clearance</label><span id="staffFieldClearance">Level 4 Restricted</span></div>
+                            <div class="feature-field-row"><label>Primary Department Assignment</label><span id="staffFieldDept">Bio-Acoustic Analysis & Lore Tracking</span></div>
+                            <div class="feature-field-row"><label>Current Deployment Zone</label><span id="staffFieldDeploy">Outpost 33 // Skull Island</span></div>
+                            <div class="feature-field-row"><label>Medical Protocol Status</label><span id="staffFieldMedical">ACTIVE FLAG // FIT FOR DUTY</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 6: COMPREHENSIVE EMAIL ENGINE CLOCKWORK ARCHIVE -->
+            <div id="archive-explorer-panel" class="viewport-panel">
+                <div class="email-client-layout">
+                    <div class="email-inbox-pane">
+                        <div class="email-pane-header">MONARCH INTERNET OUTBOX INBOUND MAILBOX</div>
+                        <div class="email-list-container" id="globalEmailListInsertionPoint">
+                            <!-- Populated dynamic -->
+                        </div>
+                    </div>
+                    <div class="email-workspace-pane">
+                        <div class="email-viewer-card">
+                            <div class="email-full-display" id="globalEmailReadingDisplayBox">
+                                <h2>CLASSIFIED CORRESPONDENCE VIEWER MODULE</h2>
+                                <p style="color:var(--text-dark); font-family:var(--font-mono)">Select an operational message row node from the left ledger tracking matrix to deploy decrypt procedures.</p>
+                            </div>
+                        </div>
+                        <div class="email-composer-card">
+                            <div class="composer-input-row">
+                                <label>Recipient</label>
+                                <input type="text" placeholder="secure_node@monarch.classified" value="director.hampton@monarch.gov" disabled>
+                            </div>
+                            <div class="composer-input-row">
+                                <label>Subject</label>
+                                <input type="text" placeholder="Encrypted Subject Line..." id="composerSubjectFieldInput">
+                            </div>
+                            <textarea class="composer-textarea" placeholder="Type classified transmission text parameters..." id="composerMessageTextareaField"></textarea>
+                            <div class="composer-actions">
+                                <button class="email-transmit-btn" id="transmitEncryptedEmailActionBtn">Transmit Outbound Encrypted Payload</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="os-footer">
+            <div>SYSTEM ENGINE STATE: SECURE TERMINAL ARRAYS COMPLIANT // ALPHA_MODE</div>
+            <div class="footer-terminal-activity" id="footerLogTickerStream">CONNECTIVITY SYNC COMPLETED V4.82</div>
+            <div>MONARCH DIGITAL ARCHIVES // CONFIDENTIAL © 2026</div>
+        </footer>
+    </div>
+
+    <!-- TOASTER LAYER -->
+    <div id="monarch-alert-toaster"></div>
+
+    <!-- CORE LOGICAL SCRIPTS LAYER -->
+    <script>
+        // COMPREHENSIVE CLASSIFIED DATABASES COMPILATION
+        const DATABASE_TITANS = [
+            {
+                id: "TITAN-01",
+                name: "GODZILLA",
+                outpost: "OUTPOST 54",
+                location: "Castle Bravo, Bikini Atoll",
+                status: "CONTAINED",
+                class: "CLASS OMEGA",
+                bio: "Bio-Radiation Signature: Apex Predatory Radioactive Alpha Organism.\nHeight: 119.8 Meters // Weight: 99,634 Metric Tons.\nAnatomy features atomic vascular pathways powering highly structured thermonuclear energy discharges from dorsal plates.",
+                lore: "First discovered on record during maritime nuclear validation exercises in 1954. Ancient lore configurations document this entity as the dominant apex guardian balancing terrestrial eco-systems when subterranean bio-radiation bursts overfill.",
+                emails: [
+                    { sender: "dr.i.serizawa@monarch.org", title: "Dorsal Radiation Flare Spikes", date: "2026-05-12", body: "Director,\n\nOutpost 54 telemetry shows Godzilla's dorsal plate output has jumped 14% over the last 48 hours. He is pacing along the Mariana Trench shelf line. This does not indicate immediate aggression, but the frequency matches historical pre-awakening patterns.\n\nWe need to cross-reference this with the ongoing Hollow Earth energy spikes Dr. Lind is monitoring.\n\nRespectfully,\nDr. Ishirō Serizawa" },
+                    { sender: "director.hampton@monarch.gov", title: "RE: Dorsal Radiation Flare Spikes", date: "2026-05-13", body: "Dr. Serizawa,\n\nAuthorized. G-Team assets have been deployed to intermediate tracking arcs to preserve visual monitoring layers. Maintain tight loops on deep sonar arrays.\n\nDo not engage or trigger acoustic countermeasures unless he leaves sector 4.\n\n- Hampton" }
+                ]
+            },
+            {
+                id: "TITAN-02",
+                name: "KONG",
+                outpost: "OUTPOST 33",
+                location: "Skull Island, South Pacific",
+                status: "CONTAINED",
+                class: "CLASS ALPHA",
+                bio: "Bio-Radiation Signature: Mega-Primate Extrapolated Hominid Strain.\nHeight: 103.7 Meters // Weight: 62,400 Metric Tons.\nPossesses extreme physical strength, advanced cognitive adaptation, tool deployment aptitude, and highly developed localized territory defense drive.",
+                lore: "Monarch outposts monitored this specimen within a localized structural ecosystem storm field since 1973. Ancient tablets point to an epoch-spanning territorial conflict between this mega-primate variant and subterranean reptilian lineages.",
+                emails: [
+                    { sender: "dr.i.andrews@monarch.org", title: "Bio-Acoustic Interaction Log #91", date: "2026-04-29", body: "Director Hampton,\n\nKong's response to the updated bio-acoustic loops indicates escalating fatigue with the localized dome containment parameters. The acoustic stress metrics are climbing. Jia warns that his patience with the artificial boundaries is wearing thin.\n\nWe must expedite the validation of the alternative containment corridor parameters or risk a catastrophic containment breach.\n\nDr. Ilene Andrews\nOutpost 33 Lead" },
+                    { sender: "m.brooks@monarch.org", title: "Subterranean Echo Matrix", date: "2026-05-02", body: "Dr. Andrews,\n\nGeological radar sweeps indicate deep structural tunnels shifting directly beneath Skull Island's cradle foundations. Kong appears to be tracking these echoes physically. He isn't trying to escape outward; he is trying to dig inward.\n\nKeep your eyes on the deep seismic lines.\n\n- Houston Brooks" }
+                ]
+            },
+            {
+                id: "TITAN-03",
+                name: "GHIDORAH",
+                outpost: "OUTPOST 32",
+                location: "Antarctic Ice Shelf",
+                status: "DECEASED",
+                class: "CLASS CATEGORY V",
+                bio: "Bio-Radiation Signature: Extraterrestrial Bio-Electrical Tri-Headed Specimen.\nHeight: 158.8 Meters // Weight: 141,056 Metric Tons.\nAnatomy showcases bio-electrical cellular conductors producing hurricane-force winds and hyper-voltage electrical discharges.",
+                lore: "Designated in mythological contexts as 'The One Who Is Many'. Preserved deep under the Antarctic ice sheet until rogue actions triggered a brief global termination loop. Extracted genetic material remains strictly categorized under high-risk quarantine.",
+                emails: [
+                    { sender: "dr.v.san@monarch.org", title: "Neural Mesh Residue Analysis", date: "2026-03-14", body: "Classified Division Core,\n\nWe have completed the secondary sweep of the biological material recovered from the Boston site. The cranial neural architecture exhibits deep electrical retention capabilities even after cellular death. \n\nWarning: The synaptical pathways are still firing when exposed to micro-current triggers. Apex representatives have requested access to this telemetry. I strongly advise against sharing these data bundles.\n\nDr. Vivienne Graham" }
+                ]
+            },
+            {
+                id: "TITAN-04",
+                name: "RODAN",
+                outpost: "OUTPOST 56",
+                location: "Isla de Mona, Mexico",
+                status: "CONTAINED",
+                class: "CLASS BREATHTAKER",
+                bio: "Bio-Radiation Signature: Volcanic Pteranodon Macro-Variant.\nWingspan: 265.5 Meters // Weight: 39,043 Metric Tons.\nInternal vascular system acts like a geothermal refinery, super-heating external skin tissue structure to volcanic temperatures.",
+                lore: "Local legends refer to this creature as a fire demon emerging directly from magma chambers. Capable of generating hyper-sonic shockwaves when shifting flight arcs, completely flattening surface structures.",
+                emails: [
+                    { sender: "cpt.r.martinez@monarch.mil", title: "Isla de Mona Containment Status", date: "2026-05-20", body: "Operations Command,\n\nMagma cooling arrays at Outpost 56 are drawing maximum power grid capacity. Rodan's internal core temperature is hovering around 1200 degrees Celsius. We have increased the nitrogen flush protocols to maintain atmospheric pressure layers inside the volcanic crater.\n\nRequesting auxiliary fuel rods for backup power setups immediately.\n\nCaptain R. Martinez\nG-Team Security Force" }
+                ]
+            }
+        ];
+
+        const DATABASE_PERSONNEL = [
+            { id: "MON-ID-7734", name: "DR. ILENE ANDREWS", role: "SENIOR ANTHROPOLOGIST", dept: "Bio-Acoustic Analysis & Lore Tracking", deploy: "Outpost 33 // Skull Island", bio: "Senior anthropological specialist focusing entirely on evolutionary pathways linked directly to Skull Island fauna and native structures. Head coordinator for ongoing Kong communication efforts.", clearance: "Level 4 Restricted" },
+            { id: "MON-ID-0192", name: "DR. ISHIRŌ SERIZAWA", role: "EXECUTIVE SCIENTIFIC DIRECTOR", dept: "Titan Biology & Ecological Balance", deploy: "Outpost 54 // Castle Bravo", bio: "Foremost authority on apex prehistoric lifeforms. Dedicated his life to understanding Titan survival traits and establishing peaceful coexistence matrices.", clearance: "Level 5 Omnipresent" },
+            { id: "MON-ID-4410", name: "DIRECTOR HAMPTON", role: "STRATEGIC OPERATIONS OVERSEER", dept: "Global Defense & Monarch Command Infrastructure", deploy: "Monarch Core Command Hub", bio: "Chief decision maker regarding defensive military positioning, outpost funding allocation, and coordinating geopolitical interfaces with United Nations regulatory branches.", clearance: "Level 5 Strategic" },
+            { id: "MON-ID-8821", name: "DR. HOUSTON BROOKS", role: "CHIEF GEOLOGIST", dept: "Hollow Earth Structural Mapping", deploy: "Research Station B // Denver Core", bio: "Pioneered original seismic hollow-core models that confirmed structural entryways leading beneath the deep planetary mantle crust.", clearance: "Level 4 Research" }
+        ];
+
+        const DATABASE_GLOBAL_EMAILS = [
+            { sender: "director.hampton@monarch.gov", recipient: "all.staff@monarch.classified", title: "CLASSIFIED SECURE UPDATE: SYSTEM OVERHAUL v4.82", date: "2026-05-25 08:30", body: "All Personnel,\n\nWe are finalized with the deployment of Monarch OS v4.82 across all outpost mainframe networks. As requested by operations command, all radar and visual tracking loops inside the Titan Registry have been routed directly through secure static telemetry channels to isolate operations.\n\nBe advised: The internal secure messaging system is now linked to this interface to log high-level correspondence regarding active Titans automatically. Review your regional directories immediately.\n\nDirector Hampton" },
+            { sender: "dr.i.andrews@monarch.org", recipient: "director.hampton@monarch.gov", title: "Urgent: Skull Island Eco-Grid Decay Logs", date: "2026-05-24 14:15", body: "Director,\n\nThe localized perimeter storm matrix tracking metrics indicate total collapse within 12 to 18 months. Skull Island's environment is dying from the outside in. We cannot keep Kong within this sector indefinitely.\n\nWe need to initiate the validation sweeps for an alternate habitat zone or look into a deep extraction routing vector directly into Hollow Earth access conduits.\n\nDr. Andrews" },
+            { sender: "apex.liaison@apexcyber.com", recipient: "dr.h.brooks@monarch.org", title: "Data Integration Request: Gravitational Anomalies", date: "2026-05-22 10:02", body: "Dr. Brooks,\n\nApex engineering crews working on localized power generation grids have detected minor reverse-gravitational shifts along coordinates 34.2N. \n\nWe are requesting access to your early hollow-core seismic telemetry files to verify structural stability parameters. Our technicians are ready to coordinate file uploads via secure node.\n\nRegards,\nApex Tech Division" },
+            { sender: "dr.v.san@monarch.org", recipient: "dr.i.serizawa@monarch.org", title: "Bio-Radiation Waveform Comparisons", date: "2026-05-19 17:40", body: "Ishirō,\n\nI ran the genetic sequences from the Outpost 61 cocoon samples. The bio-luminescent cellular structure displays a high-frequency emotional resonance trigger. Unlike the apex predatory markers found in Godzilla's sequence, this organism responds to audio frequencies with calming atmospheric stabilizers.\n\nThis is the definitive proof of protective symbiotic relationships among distinct Titan species.\n\nVivienne" }
+        ];
+
+        // STATE MANAGER VARIABLES
+        let currentActiveTitanIndex = 0;
+        let currentActiveStaffIndex = 0;
+
+        // BOOT MATRIX TIMING SEQUENCE MANAGER
+        window.addEventListener('DOMContentLoaded', () => {
+            const bootLogs = id('bootLogsContainer');
+            const pBar = id('bootProgressBar');
+            const lines = [
+                "SYS_INIT // LOADING CORE COMPONENTS MODULES...",
+                "SECURE NODE TRACE INBOUND // IP SYNC GRANTED",
+                "ESTABLISHING MONARCH DIRECT EXECUTION PIPELINES...",
+                "LOADING TITAN REGISTRY SUB-SYSTEM MATRIX [OK]",
+                "REMOVING ACTIVE RADAR VISUALIZER MATRICES...",
+                "ROUTING EMBEDDED MONARCH SECURITY WATERMARKS [OK]",
+                "COMPILING RESTRICTED SENIOR STAFF CORRESPONDENCE...",
+                "SYNCHRONIZING INTERNAL EMAIL SYSTEMS INTEGRITY...",
+                "ALL DIRECT SYSTEM PARAMETERS SAFE FOR LOADING..."
+            ];
+            
+            let currentLine = 0;
+            let currentProgress = 0;
+
+            const logTimer = setInterval(() => {
+                if (currentLine < lines.length) {
+                    bootLogs.textContent += `\n[${new Date().toLocaleTimeString()}] ${lines[currentLine]}`;
+                    bootLogs.scrollTop = bootLogs.scrollHeight;
+                    currentLine++;
+                }
+            }, 350);
+
+            const progressTimer = setInterval(() => {
+                currentProgress += Math.random() * 8;
+                if (currentProgress >= 100) {
+                    currentProgress = 100;
+                    clearInterval(progressTimer);
+                    clearInterval(logTimer);
+                    
+                    // TRANSITION TO AUTHENTICATION
+                    id('boot-screen').classList.add('hidden');
+                    id('auth-screen').classList.remove('hidden');
+                }
+                pBar.style.width = `${currentProgress}%`;
+            }, 120);
+
+            initSystemClocks();
+            setupInterfaceNavigation();
+            buildTitanRegistryElements();
+            buildPersonnelRosterElements();
+            buildGlobalEmailListInbox();
+            initVisualCanvases();
+        });
+
+        // AUTH MECHANICS BYPASS SYSTEM
+        id('biometricScannerNode').addEventListener('click', executeBypassAuthenticationSequence);
+        id('bypassAuthSubmitBtn').addEventListener('click', executeBypassAuthenticationSequence);
+
+        function executeBypassAuthenticationSequence() {
+            const scanner = id('biometricScannerNode');
+            const status = id('scanStatusOutput');
+            
+            scanner.classList.add('scanning');
+            status.textContent = "DECRYPTING IDENTITY PAYLOAD...";
+
+            setTimeout(() => {
+                scanner.classList.remove('scanning');
+                scanner.classList.add('success');
+                status.textContent = "ACCESS GRANTED // WELCOME DIRECT-8942";
+                
+                setTimeout(() => {
+                    id('auth-screen').classList.add('hidden');
+                    id('os-workspace').classList.add('authenticated');
+                    triggerToastNotification("SECURITY ACCESS INFUSED", "Level 5 operational parameters initialized. Welcome Back.");
+                }, 600);
+            }, 1200);
+        }
+
+        // NAVIGATION SWITCH CORE CHRONICLES
+        function setupInterfaceNavigation() {
+            queryAll('.nav-node').forEach(node => {
+                node.addEventListener('click', (e) => {
+                    queryAll('.nav-node').forEach(n => n.classList.remove('active'));
+                    queryAll('.viewport-panel').forEach(p => p.classList.remove('active'));
+                    
+                    node.classList.add('active');
+                    const blockTarget = node.getAttribute('data-target');
+                    id(blockTarget).classList.add('active');
+                    
+                    triggerToastNotification("MODULE FRAMEWORK EXPANDED", `Switched to ${node.textContent} console dashboard node.`);
+                });
+            });
+        }
+
+        // TITAN REGISTRY CONTROLLER LOGIC
+        function buildTitanRegistryElements() {
+            const container = id('titanRowInsertionTarget');
+            container.innerHTML = '';
+
+            DATABASE_TITANS.forEach((titan, idx) => {
+                const row = document.createElement('button');
+                row.className = `titan-row-item ${idx === currentActiveTitanIndex ? 'active' : ''}`;
+                row.innerHTML = `
+                    <span class="titan-item-id">${titan.name}</span>
+                    <span class="titan-item-status ${titan.status === 'CONTAINED' ? 'status-contained' : 'status-uncontained'}">${titan.status}</span>
+                `;
+                row.addEventListener('click', () => {
+                    queryAll('.titan-row-item').forEach(r => r.classList.remove('active'));
+                    row.classList.add('active');
+                    populateTitanProfileInformation(idx);
+                });
+                container.appendChild(row);
+            });
+
+            populateTitanProfileInformation(currentActiveTitanIndex);
+        }
+
+        function populateTitanProfileInformation(index) {
+            currentActiveTitanIndex = index;
+            const titan = DATABASE_TITANS[index];
+
+            id('titanProfileHeroName').textContent = `${titan.id} // ${titan.name}`;
+            id('titanMetricName').textContent = titan.name;
+            id('titanMetricOutpost').textContent = titan.outpost;
+            
+            const statusBox = id('titanMetricStatus');
+            statusBox.textContent = titan.status;
+            statusBox.className = `titan-item-status ${titan.status === 'CONTAINED' ? 'status-contained' : 'status-uncontained'}`;
+
+            id('titanBiologicalDetailsBox').textContent = titan.bio;
+            id('titanLoreOverviewBox').textContent = titan.lore;
+
+            // POPULATE SYSTEM EMAILS SPECIFIC FOR SELECTION
+            const emailContainer = id('titanProfileEmailChainTarget');
+            emailContainer.innerHTML = '';
+
+            if (titan.emails && titan.emails.length > 0) {
+                titan.emails.forEach(email => {
+                    const node = document.createElement('div');
+                    node.className = 'titan-email-node';
+                    node.innerHTML = `
+                        <div class="titan-email-meta">
+                            <span class="titan-email-sender">FROM: ${email.sender}</span>
+                            <span>DATE: ${email.date}</span>
+                        </div>
+                        <div class="titan-email-subject">SUBJ: ${email.title}</div>
+                        <div class="titan-email-body">${email.body}</div>
+                    `;
+                    emailContainer.appendChild(node);
+                });
+            } else {
+                emailContainer.innerHTML = `<div style="padding:20px; color:var(--text-dark); font-family:var(--font-mono); text-align:center;">No direct communication streams logged regarding this subject.</div>`;
+            }
+        }
+
+        // PERSONNEL ROSTER MANAGEMENT CORES
+        function buildPersonnelRosterElements() {
+            const container = id('staffRosterInsertionPoint');
+            container.innerHTML = '';
+
+            DATABASE_PERSONNEL.forEach((staff, idx) => {
+                const card = document.createElement('button');
+                card.className = `personnel-badge-card ${idx === currentActiveStaffIndex ? 'active' : ''}`;
+                card.innerHTML = `
+                    <div class="badge-avatar-frame"><canvas class="faceCanvasRef" data-seed="${idx}"></canvas></div>
+                    <div class="badge-intel-payload">
+                        <span class="badge-name">${staff.name}</span>
+                        <span class="badge-role">${staff.role}</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    queryAll('.personnel-badge-card').forEach(c => c.classList.remove('active'));
+                    card.classList.add('active');
+                    populatePersonnelDetailedBioData(idx);
+                });
+                container.appendChild(card);
+            });
+
+            populatePersonnelDetailedBioData(currentActiveStaffIndex);
+        }
+
+        function populatePersonnelDetailedBioData(index) {
+            currentActiveStaffIndex = index;
+            const staff = DATABASE_PERSONNEL[index];
+
+            id('staffProfileName').textContent = staff.name;
+            id('staffProfileId').textContent = staff.id;
+            id('staffProfileBiographicProse').textContent = staff.bio;
+            id('staffFieldClearance').textContent = staff.clearance;
+            id('staffFieldDept').textContent = staff.dept;
+            id('staffFieldDeploy').textContent = staff.deploy;
+
+            // Render miniature face avatar canvas sketch
+            const canvas = id('personnelFaceCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#7ba4e0';
+            ctx.lineWidth = 1;
+            
+            // Draw schematic matrix lines representing biometrics
+            for(let i=0; i<canvas.height; i+=6) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i + Math.sin(index + i)*4);
+                ctx.stroke();
+            }
+        }
+
+        // SEARCH BAR FILTER UTILITY LOGIC
+        id('titanRegistrySearchInput').addEventListener('input', (e) => {
+            const query = e.target.value.toUpperCase();
+            const items = queryAll('#titanRowInsertionTarget .titan-row-item');
+            items.forEach(item => {
+                const text = item.textContent.toUpperCase();
+                item.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+        });
+
+        id('staffRosterSearcher').addEventListener('input', (e) => {
+            const query = e.target.value.toUpperCase();
+            const items = queryAll('#staffRosterInsertionPoint .personnel-badge-card');
+            items.forEach(item => {
+                const text = item.textContent.toUpperCase();
+                item.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+        });
+
+        // COMPREHENSIVE COMMUNICATIONS DIVISION ARCHIVE ENGINE
+        function buildGlobalEmailListInbox() {
+            const container = id('globalEmailListInsertionPoint');
+            container.innerHTML = '';
+
+            DATABASE_GLOBAL_EMAILS.forEach((email, idx) => {
+                const row = document.createElement('button');
+                row.className = 'email-item-row';
+                row.innerHTML = `
+                    <div class="email-meta-top"><span>${email.sender}</span><span>${email.date}</span></div>
+                    <div class="email-subject-line">${email.title}</div>
+                    <div class="email-body-preview">${email.body}</div>
+                `;
+                row.addEventListener('click', () => {
+                    queryAll('.email-item-row').forEach(r => r.classList.remove('active'));
+                    row.classList.add('active');
+                    id('globalEmailReadingDisplayBox').innerHTML = `
+                        <h2>${email.title}</h2>
+                        <div style="font-family:var(--font-mono); font-size:10px; color:var(--monarch-blue); margin-bottom:15px;">
+                            FROM: ${email.sender}<br>TO: ${email.recipient}<br>TIMESTAMP INTERVAL: ${email.date}
+                        </div>
+                        <div style="white-space:pre-wrap; line-height:1.7; color:#cbd5e1;">${email.body}</div>
+                    `;
+                });
+                container.appendChild(row);
+            });
+        }
+
+        // SIMULATED OUTBOUND CORRESPONDENCE LAYER
+        id('transmitEncryptedEmailActionBtn').addEventListener('click', () => {
+            const subj = id('composerSubjectFieldInput');
+            const msg = id('composerMessageTextareaField');
+
+            if (!msg.value.trim()) {
+                triggerToastNotification("TRANSMISSION ERROR", "Cannot transmit clear text empty parameters payload.", true);
+                return;
+            }
+
+            triggerToastNotification("ENCRYPTING PAYLOAD", "Executing military-grade crypt cycles...");
+            
+            setTimeout(() => {
+                DATABASE_GLOBAL_EMAILS.unshift({
+                    sender: "secure_terminal@monarch.classified",
+                    recipient: "director.hampton@monarch.gov",
+                    title: subj.value.trim() || "SECURE SYSTEM INTELLIGENCE DATA ADVISORY",
+                    date: new Date().toISOString().replace('T', ' ').substring(0, 16),
+                    body: msg.value
+                });
+                
+                buildGlobalEmailListInbox();
+                subj.value = '';
+                msg.value = '';
+                triggerToastNotification("TRANSMISSION SUCCESSFUL", "Payload pushed through outbox secure network conduits.");
+            }, 1500);
+        });
+
+        // RECURRENT TELEMETRY CANVAS DRAW LOOP IMPLEMENTATIONS
+        function initVisualCanvases() {
+            initGlobalOperationsMap();
+            initLiveSurveillanceFeeds();
+            initScientificMatrixCanvases();
+        }
+
+        function initGlobalOperationsMap() {
+            const canvas = id('worldMapCanvas');
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            function resizeMap() {
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+            }
+            resizeMap();
+            window.addEventListener('resize', resizeMap);
+
+            const outposts = [
+                { x: 0.25, y: 0.45, label: "Outpost 54 (Godzilla)" },
+                { x: 0.48, y: 0.65, label: "Outpost 33 (Kong)" },
+                { x: 0.72, y: 0.38, label: "Outpost 61 (Mothra)" },
+                { x: 0.32, y: 0.52, label: "Outpost 56 (Rodan)" }
+            ];
+
+            function loop() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw tech matrix geometric lines representing background coordinates grid map
+                ctx.strokeStyle = 'rgba(123, 164, 224, 0.05)';
+                ctx.lineWidth = 1;
+                const spacing = 40;
+                for(let x=0; x<canvas.width; x+=spacing) {
+                    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x, canvas.height); ctx.stroke();
+                }
+                for(let y=0; y<canvas.height; y+=spacing) {
+                    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                }
+
+                // Draw specific markers tracking simulated operational zones
+                outposts.forEach((op, idx) => {
+                    const cx = canvas.width * op.x;
+                    const cy = canvas.height * op.y;
+                    const pulse = Math.abs(Math.sin(Date.now() / 600 + idx) * 12);
+
+                    ctx.fillStyle = idx === 0 ? 'rgba(239, 68, 68, 0.2)' : 'rgba(234, 179, 8, 0.2)';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 6 + pulse, 0, Math.PI*2);
+                    ctx.fill();
+
+                    ctx.fillStyle = idx === 0 ? 'var(--accent-crit)' : 'var(--accent-warn)';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 4, 0, Math.PI*2);
+                    ctx.fill();
+
+                    ctx.font = "10px 'JetBrains Mono'";
+                    ctx.fillStyle = 'var(--text-secondary)';
+                    ctx.fillText(op.label, cx + 12, cy + 4);
+                });
+
+                requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        function initLiveSurveillanceFeeds() {
+            for(let i=1; i<=4; i++) {
+                const canvas = id(`camCanvas${i}`);
+                if(!canvas) continue;
+                const ctx = canvas.getContext('2d');
+                canvas.width = 320;
+                canvas.height = 180;
+
+                function render() {
+                    ctx.fillStyle = '#020407';
+                    ctx.fillRect(0,0,canvas.width, canvas.height);
+
+                    // Render artificial scanning visual rows
+                    ctx.strokeStyle = 'rgba(167, 199, 255, 0.04)';
+                    ctx.lineWidth = 1;
+                    for(let y=0; y<canvas.height; y+=4) {
+                        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                    }
+
+                    // Render erratic abstract geometric shapes reflecting radar static feedback
+                    ctx.fillStyle = `rgba(123,164,224, ${Math.random() * 0.08})`;
+                    ctx.beginPath();
+                    ctx.arc(canvas.width/2 + Math.sin(Date.now()/500 + i)*20, canvas.height/2, 30 + Math.cos(Date.now()/300)*10, 0, Math.PI*2);
+                    ctx.fill();
+
+                    setTimeout(render, 1000 / (15 + Math.random()*10)); // Variable frame refresh simulator
+                }
+                render();
+            }
+        }
+
+        function initScientificMatrixCanvases() {
+            // DNA canvas simulation sequence loop
+            const dna = id('dnaCanvas');
+            if(dna) {
+                const ctx = dna.getContext('2d');
+                dna.width = 600; dna.height = 180;
+                function draw() {
+                    ctx.fillStyle = '#030508'; ctx.fillRect(0,0,dna.width, dna.height);
+                    ctx.lineWidth = 2;
+                    const time = Date.now() * 0.003;
+                    
+                    for(let x=20; x<dna.width - 20; x+=15) {
+                        const y1 = dna.height/2 + Math.sin(x*0.02 + time) * 40;
+                        const y2 = dna.height/2 + Math.sin(x*0.02 + time + Math.PI) * 40;
+                        
+                        ctx.strokeStyle = 'rgba(123,164,224,0.15)';
+                        ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
+                        
+                        ctx.fillStyle = 'var(--monarch-blue)';
+                        ctx.beginPath(); ctx.arc(x, y1, 3, 0, Math.PI*2); ctx.fill();
+                        ctx.fillStyle = 'var(--accent-warn)';
+                        ctx.beginPath(); ctx.arc(x, y2, 3, 0, Math.PI*2); ctx.fill();
+                    }
+                    requestAnimationFrame(draw);
+                }
+                draw();
+            }
+
+            // Seismic Canvas visualization pipeline
+            const seismic = id('seismicCanvas');
+            if(seismic) {
+                const ctx = seismic.getContext('2d');
+                seismic.width = 600; seismic.height = 140;
+                let points = new Array(80).fill(seismic.height / 2);
+                
+                function draw() {
+                    ctx.fillStyle = '#030508'; ctx.fillRect(0,0,seismic.width, seismic.height);
+                    ctx.strokeStyle = 'var(--accent-crit)';
+                    ctx.lineWidth = 1.5;
+                    
+                    points.shift();
+                    const trigger = Math.random() > 0.94;
+                    const amp = trigger ? (Math.random() * 60 - 30) : (Math.random() * 6 - 3);
+                    points.push(seismic.height/2 + amp);
+
+                    ctx.beginPath();
+                    const step = seismic.width / points.length;
+                    ctx.moveTo(0, points[0]);
+                    for(let i=1; i<points.length; i++) {
+                        ctx.lineTo(i*step, points[i]);
+                    }
+                    ctx.stroke();
+                    requestAnimationFrame(draw);
+                }
+                draw();
+            }
+
+            // Mini Lab CCTV visualizer loop
+            const lab = id('labCctvCanvas');
+            if(lab) {
+                const ctx = lab.getContext('2d');
+                lab.width = 200; lab.height = 120;
+                function draw() {
+                    ctx.fillStyle = '#111'; ctx.fillRect(0,0,lab.width, lab.height);
+                    ctx.fillStyle = `rgba(255,255,255,${Math.random()*0.15})`;
+                    for(let i=0; i<30; i++) {
+                        ctx.fillRect(Math.random()*lab.width, Math.random()*lab.height, 2, 2);
+                    }
+                    setTimeout(draw, 60);
+                }
+                draw();
+            }
+        }
+
+        // GENERALIZED HELPER UTILITIES SYSTEMS
+        function id(name) { return document.getElementById(name); }
+        function queryAll(sel) { return document.querySelectorAll(sel); }
+
+        function initSystemClocks() {
+            setInterval(() => {
+                const d = new Date();
+                id('headerZuluClock').textContent = `ZULU: ${d.toISOString().substring(11, 19)}`;
+                id('headerLocalClock').textContent = `LOC: ${d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'})}`;
+                
+                // Update dynamic surveillance stamps array text elements
+                queryAll('.camTimestampDynamic').forEach(el => {
+                    el.textContent = d.toISOString().substring(0, 10) + " " + d.toTimeString().substring(0, 8);
+                });
+
+                // Random reading alterations across indicators panel
+                if(id('dynamicGauger') && Math.random() > 0.7) {
+                    id('dynamicGauger').innerHTML = `${(240 + Math.random()*15).toFixed(1)} <span style="font-size:14px; color:var(--text-secondary)">mSv/h</span>`;
+                }
+            }, 1000);
+        }
+
+        function triggerToastNotification(head, desc, isCrit = false) {
+            const toaster = id('monarch-alert-toaster');
+            const toast = document.createElement('div');
+            toast.className = 'monarch-toast';
+            if (isCrit) toast.style.borderLeftColor = 'var(--accent-crit)';
+            
+            toast.innerHTML = `
+                <div class="toast-content">
+                    <div class="toast-head"><span>${head}</span><span style="color:var(--text-dark)">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>
+                    <div class="toast-desc">${desc}</div>
+                </div>
+            `;
+            toaster.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('visible'), 50);
+            setTimeout(() => {
+                toast.classList.remove('visible');
+                setTimeout(() => toast.remove(), 400);
+            }, 4500);
+
+            // Print summary tracing directly to status ticker footer channel stream
+            id('footerLogTickerStream').textContent = `EVENT EVENT LOGGED // ${head} // SYNC RECORDED`;
+        }
+    </script>
+</body>
+</html>
